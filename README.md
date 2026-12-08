@@ -1,99 +1,127 @@
-# 🎬 Netflix Movie Recommendation System
+# Netflix Movie Recommendation System
 
-A content-based movie recommendation system that suggests similar movies based on your preferences, built with Python and Streamlit.
+A content- and quality-aware movie recommendation system built on the TMDB 5000 dataset using Python, scikit-learn, and Streamlit.
 
 ![Netflix Movie Recommendation](https://img.shields.io/badge/Netflix-Movie%20Recommender-red)
-![Python](https://img.shields.io/badge/Python-3.9+-blue)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.0+-blue)
-![Machine Learning](https://img.shields.io/badge/ML-Content--based%20Filtering-green)
+![Python](https://img.shields.io/badge/Python-3.10+-blue)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.36+-blue)
+![Machine Learning](https://img.shields.io/badge/ML-TF--IDF%20%2B%20Hybrid%20Ranking-green)
 
-## 📝 Description
+## Overview
 
-This project is a movie recommendation system that uses natural language processing and machine learning techniques to suggest similar movies based on content features. The system analyzes movie attributes like genres, cast, crew, keywords, and overview to find patterns and similarities between films.
+This application recommends movies by combining weighted metadata similarity (genres, directors, top cast, and keywords), cleaned/stemmed narrative TF-IDF similarity (title, tagline, overview), and an adjustable IMDb-style weighted quality blend.
 
-## ✨ Features
+## Features
 
-- 🎯 Content-based movie recommendations
-- 🔍 Search for any movie from a dataset of 5000 movies
-- 🖼️ Visual display of movie recommendations with colorful posters
-- 🌈 Modern, Netflix-inspired UI design
-- 🚀 Fast recommendations using pre-computed similarity metrics
+- **Centered Natural Search & Disambiguation:** Real text search input over all **4,803 unique TMDB titles** with typo tolerance (e.g., `incepton` -> `Inception`) and inline disambiguation chips for colliding titles (e.g., `Batman (1989)` vs `Batman (1966)`).
+- **Interactive Discovery:** One-click quick picks, **Surprise me** random recommendation, **Discover Movies** browse view (`Popular`, `Top Rated`, `Newest`), and **"More like this"** pivoting on every card.
+- **Explainable Recommendations:** Every pick shows relative fit %, TMDB/IMDb ratings, and why it matched (shared director, cast, genres, or themes).
+- **Filtering & Tuning:** Filter by genre, release year range, minimum TMDB rating, number of picks (`5` / `10` / `15`), and a **Quality boost** slider.
+- **Watchlist & External Links:** Save favorites to a session watchlist with one-click CSV export, plus direct links to TMDB, IMDb, and trailers.
+- **Fast & Lightweight Artifacts:** Precomputed top-150 neighbor table (`artifacts/similarity_topk.npz`, ~2.05 MB) and compressed metadata catalog (`artifacts/movies_catalog.json.gz`, ~1.46 MB) replace the legacy 185 MB dense `similarity.pkl` matrix (~98% smaller, no Git LFS required).
 
-## 🛠️ Technologies Used
+## Technologies Used
 
-- **Python**: Core programming language
-- **Pandas**: Data manipulation and analysis
-- **scikit-learn**: Machine learning algorithms (CountVectorizer, Cosine Similarity)
-- **NLTK**: Natural language processing for text preprocessing
-- **Streamlit**: Web application framework
-- **Pickle**: Model serialization
+- **Python 3.10+**
+- **scikit-learn & NLTK:** Weighted TF-IDF vectorization, Porter stemming, and cosine similarity (with optional offline `sentence-transformers` embedding blend)
+- **Pandas & NumPy:** Dataset deduplication (`id == movie_id`), weighted rating calculation, and `uint16`/`float16` top-K storage
+- **Streamlit:** Interactive web UI, caching (`@st.cache_resource` / `@st.cache_data`), and `AppTest` UI testing
+- **Pytest, Ruff & Mypy:** Automated unit/UI tests, linting, and strict static type checking
 
-## 📊 How It Works
+## Project Structure
 
-1. **Data Preprocessing**:
-   - Extract relevant features (genres, cast, keywords, etc.)
-   - Text preprocessing (stemming, tokenization, etc.)
-   - Convert text data to vector representations using Bag of Words model
+```text
+.
+├── .github/workflows/ci.yml            # GitHub Actions CI (mypy, ruff, pytest)
+├── app.py                              # Streamlit web interface
+├── recommender.py                      # Core search, filter, and recommendation engine
+├── posters.py                          # Concurrent OMDb/TMDB poster & trailer client + SVG fallback
+├── build_model.py                      # Reproducible CLI pipeline to build compact artifacts
+├── styles.css                          # Dark cinema Streamlit styling
+├── artifacts/
+│   ├── movies_catalog.json.gz          # Enriched 4,803-movie catalog (~1.46 MB)
+│   └── similarity_topk.npz             # Top-150 neighbor indices & scores (~2.05 MB)
+├── tests/                              # Unit, pipeline, poster, and AppTest UI tests
+├── Netflix Recommendation model system.ipynb  # Original exploratory notebook (superseded by build_model.py)
+├── tmdb_5000_movies.xls                # TMDB movies CSV dataset
+├── tmdb_5000_credits.xls               # TMDB credits CSV dataset
+├── requirements.txt                    # Runtime dependencies
+├── requirements-dev.txt                # Dev/test dependencies (pytest, ruff, mypy)
+├── secrets.toml.example                # Template for optional API keys
+└── pyproject.toml                      # Ruff, Mypy, and Pytest configuration
+```
 
-2. **Similarity Calculation**:
-   - Calculate cosine similarity between movie vectors
-   - Create a similarity matrix for quick lookups
+## Setup & Running Locally
 
-3. **Recommendation Engine**:
-   - When a user selects a movie, find the most similar movies based on the pre-computed similarity scores
-   - Display the top 5 recommendations
-
-## 🚀 Installation & Usage
-
-1. **Clone the repository**:
+1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/DigarSingh/netflix-movie-recommendation-system.git
-   cd netflix-movie-recommendation-system
+   git clone https://github.com/DigarSingh/netflix.git
+   cd netflix
    ```
 
-2. **Install dependencies**:
+2. **Install runtime dependencies:**
 
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Run the app**:
+3. **Configure optional API keys (recommended for live posters, IMDb scores, & YouTube trailers):**
+
+   Copy `secrets.toml.example` to `.streamlit/secrets.toml` and add your keys (or export `OMDB_API_KEY` / `TMDB_API_KEY` as environment variables):
+
+   ```toml
+   OMDB_API_KEY = "your-omdb-key"
+   TMDB_API_KEY = "your-tmdb-key"
+   ```
+
+   > Without API keys, the app still runs fully offline using built-in SVG poster cards and dataset metadata.
+
+4. **Launch the app:**
 
    ```bash
    streamlit run app.py
    ```
 
-4. **Open your browser** and go to `https://netflix-movie-recommendation-systemm.streamlit.app/`
+## Rebuilding the Recommendation Artifacts
 
-## 📁 Project Structure
+To regenerate `artifacts/movies_catalog.json.gz` and `artifacts/similarity_topk.npz` from the TMDB files:
 
-- `Netflix Recommendation model system.ipynb`: Jupyter notebook with data exploration, preprocessing and model building
-- `app.py`: Streamlit web application
-- `movies_dict.pkl`: Pickled dictionary containing movie data
-- `similarity.pkl`: Pickled similarity matrix for recommendations
-- `tmdb_5000_movies.csv`: TMDB movies dataset (source data)
-- `tmdb_5000_credits.csv`: Movie credits dataset (source data)
+```bash
+python build_model.py
+```
 
+Optional semantic embedding blend (requires `sentence-transformers`):
 
-## 🔮 Future Improvements
+```bash
+python build_model.py --use-embeddings --embedding-model all-MiniLM-L6-v2
+```
 
-- Add user-based collaborative filtering for more personalized recommendations
-- Integrate real-time movie poster fetching from TMDB API
-- Implement user authentication and favorite movie tracking
-- Add movie details and trailer links
-- Deploy the application to the cloud
+## Deploying to Streamlit Community Cloud
 
-## 📄 License
+1. Push the repository to GitHub (`artifacts/` is `~3.5 MB` total, so no Git LFS setup is needed).
+2. In Streamlit Community Cloud, set the main file path to `app.py`.
+3. Under **App settings -> Secrets**, add:
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+   ```toml
+   OMDB_API_KEY = "your-omdb-key"
+   TMDB_API_KEY = "your-tmdb-key"
+   ```
 
-## 🙏 Acknowledgements
+## Running Tests & Quality Checks
 
-- TMDb for providing the movies dataset
-- Streamlit for the amazing web app framework
-- All open-source contributors whose libraries made this project possible
+```bash
+pip install -r requirements-dev.txt
+mypy .
+ruff check .
+ruff format --check .
+pytest
+```
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ---
 
-### Made with ❤️ by Digar
+### Made by Digar

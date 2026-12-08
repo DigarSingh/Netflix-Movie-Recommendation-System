@@ -1,0 +1,28 @@
+[project]
+name = "netflix-movie-recommender"
+version = "2.0.0"
+description = "Content-based and quality-aware movie recommendation system built on TMDB 5000."
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [".venv", "graphify-out", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+exclude = ["^\\.venv/", "^graphify-out/"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "nltk.*", "streamlit.*", "sentence_transformers.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
