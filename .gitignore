@@ -15,6 +15,11 @@ ENV/
 .ruff_cache/
 .pytest_cache/
 graphify-out/
+tests/
+.github/
+pyproject.toml
+requirements-dev.txt
+secrets.toml.example
 .idea/
 .vscode/
 *.swp

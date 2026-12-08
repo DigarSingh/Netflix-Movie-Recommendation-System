@@ -25,30 +25,24 @@ This application recommends movies by combining weighted metadata similarity (ge
 - **Python 3.10+**
 - **scikit-learn & NLTK:** Weighted TF-IDF vectorization, Porter stemming, and cosine similarity (with optional offline `sentence-transformers` embedding blend)
 - **Pandas & NumPy:** Dataset deduplication (`id == movie_id`), weighted rating calculation, and `uint16`/`float16` top-K storage
-- **Streamlit:** Interactive web UI, caching (`@st.cache_resource` / `@st.cache_data`), and `AppTest` UI testing
-- **Pytest, Ruff & Mypy:** Automated unit/UI tests, linting, and strict static type checking
+- **Streamlit:** Interactive web UI and caching (`@st.cache_resource` / `@st.cache_data`)
 
 ## Project Structure
 
 ```text
 .
-├── .github/workflows/ci.yml            # GitHub Actions CI (mypy, ruff, pytest)
 ├── app.py                              # Streamlit web interface
 ├── recommender.py                      # Core search, filter, and recommendation engine
-├── posters.py                          # Concurrent OMDb/TMDB poster & trailer client + SVG fallback
+├── posters.py                          # Concurrent OMDb/TMDB/IMDb poster & trailer client
 ├── build_model.py                      # Reproducible CLI pipeline to build compact artifacts
 ├── styles.css                          # Dark cinema Streamlit styling
 ├── artifacts/
 │   ├── movies_catalog.json.gz          # Enriched 4,803-movie catalog (~1.46 MB)
 │   └── similarity_topk.npz             # Top-150 neighbor indices & scores (~2.05 MB)
-├── tests/                              # Unit, pipeline, poster, and AppTest UI tests
 ├── Netflix Recommendation model system.ipynb  # Original exploratory notebook (superseded by build_model.py)
 ├── tmdb_5000_movies.xls                # TMDB movies CSV dataset
 ├── tmdb_5000_credits.xls               # TMDB credits CSV dataset
-├── requirements.txt                    # Runtime dependencies
-├── requirements-dev.txt                # Dev/test dependencies (pytest, ruff, mypy)
-├── secrets.toml.example                # Template for optional API keys
-└── pyproject.toml                      # Ruff, Mypy, and Pytest configuration
+└── requirements.txt                    # Runtime dependencies
 ```
 
 ## Setup & Running Locally
@@ -56,8 +50,8 @@ This application recommends movies by combining weighted metadata similarity (ge
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/DigarSingh/netflix.git
-   cd netflix
+   git clone https://github.com/DigarSingh/Netflix-Movie-Recommendation-System.git
+   cd Netflix-Movie-Recommendation-System
    ```
 
 2. **Install runtime dependencies:**
@@ -66,16 +60,16 @@ This application recommends movies by combining weighted metadata similarity (ge
    pip install -r requirements.txt
    ```
 
-3. **Configure optional API keys (recommended for live posters, IMDb scores, & YouTube trailers):**
+3. **Configure optional API keys (for IMDb ratings, awards, & direct YouTube trailers):**
 
-   Copy `secrets.toml.example` to `.streamlit/secrets.toml` and add your keys (or export `OMDB_API_KEY` / `TMDB_API_KEY` as environment variables):
+   Create `.streamlit/secrets.toml` (or export `OMDB_API_KEY` / `TMDB_API_KEY` as environment variables):
 
    ```toml
    OMDB_API_KEY = "your-omdb-key"
    TMDB_API_KEY = "your-tmdb-key"
    ```
 
-   > Without API keys, the app still runs fully offline using built-in SVG poster cards and dataset metadata.
+   > Without API keys, the app automatically falls back to IMDb's public catalog CDN for posters (and built-in title cards when offline). Adding `OMDB_API_KEY` / `TMDB_API_KEY` unlocks IMDb ratings, MPAA/awards metadata, and direct YouTube trailer links.
 
 4. **Launch the app:**
 
@@ -107,16 +101,6 @@ python build_model.py --use-embeddings --embedding-model all-MiniLM-L6-v2
    OMDB_API_KEY = "your-omdb-key"
    TMDB_API_KEY = "your-tmdb-key"
    ```
-
-## Running Tests & Quality Checks
-
-```bash
-pip install -r requirements-dev.txt
-mypy .
-ruff check .
-ruff format --check .
-pytest
-```
 
 ## License
 

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import re
 import textwrap
+import unicodedata
 import urllib.parse
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +16,7 @@ import requests
 OMDB_BASE_URL = "https://www.omdbapi.com/"
 TMDB_API_BASE = "https://api.themoviedb.org/3"
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
+IMDB_SUGGEST_BASE = "https://v3.sg.media-imdb.com/suggestion"
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,6 +201,101 @@ def _fetch_omdb_details(
     return empty
 
 
+def _imdb_slug(title: str) -> str:
+    """Normalize a movie title into an ASCII underscore slug for IMDb suggestion lookup."""
+    cleaned = title.replace("·", " ").replace("Æ", "Ae").replace("æ", "ae")
+    ascii_text = unicodedata.normalize("NFKD", cleaned).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "_", ascii_text.lower()).strip("_")
+
+
+def _resize_imdb_poster(url: str) -> str:
+    """Request a compact 380px poster thumbnail from IMDb/Amazon image CDN URLs."""
+    if "._V1_." in url:
+        return url.replace("._V1_.", "._V1_QL75_UX380_.")
+    return url
+
+
+def _fetch_imdb_suggestion_details(
+    title: str,
+    year: int | None,
+    timeout: float,
+) -> dict[str, str | None]:
+    """Keyless fallback using IMDb's public autocomplete CDN for poster URL and IMDb ID."""
+    empty: dict[str, str | None] = {"poster_url": None, "imdb_id": None}
+    slug = _imdb_slug(title)
+    if not slug:
+        return empty
+
+    query_slugs = [slug]
+    if year is not None:
+        query_slugs.append(f"{slug}_{year}")
+
+    norm_target = re.sub(r"[^a-z0-9]+", " ", slug).strip()
+    candidates: list[tuple[int, dict[str, str | None]]] = []
+
+    for q_slug in query_slugs:
+        try:
+            resp = requests.get(
+                f"{IMDB_SUGGEST_BASE}/{q_slug[0]}/{urllib.parse.quote(q_slug)}.json",
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+        except Exception:
+            continue
+
+        for item in payload.get("d") or []:
+            if not isinstance(item, dict):
+                continue
+            imdb_id = str(item.get("id") or "")
+            if not imdb_id.startswith("tt"):
+                continue
+            raw_img = (item.get("i") or {}).get("imageUrl")
+            norm_img = _normalize_poster_url(raw_img if isinstance(raw_img, str) else None)
+            if not norm_img:
+                continue
+
+            score = 0
+            qid = str(item.get("qid") or "")
+            if qid == "movie":
+                score += 4
+            elif qid in {"tvMovie", "video"}:
+                score += 1
+
+            cand_title = _imdb_slug(str(item.get("l") or "")).replace("_", " ")
+            if cand_title == norm_target:
+                score += 6
+            elif norm_target and norm_target in cand_title:
+                score += 2
+
+            cand_year = item.get("y")
+            if year is not None and isinstance(cand_year, int):
+                if cand_year == year:
+                    score += 6
+                elif abs(cand_year - year) <= 1:
+                    score += 2
+                else:
+                    score -= 3
+
+            candidates.append(
+                (
+                    score,
+                    {
+                        "poster_url": _resize_imdb_poster(norm_img),
+                        "imdb_id": imdb_id,
+                    },
+                )
+            )
+        if candidates and max(s for s, _ in candidates) >= 12:
+            break
+
+    if not candidates:
+        return empty
+
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    return candidates[0][1]
+
+
 def fetch_movie_enrichment(
     movie_id: int,
     title: str,
@@ -206,16 +304,22 @@ def fetch_movie_enrichment(
     tmdb_api_key: str = "",
     timeout: float = 5.0,
 ) -> MovieEnrichment:
-    """Fetch poster, IMDb rating, and trailer URL using TMDB/OMDb with SVG fallback."""
+    """Fetch poster, IMDb rating, and trailer URL using TMDB/OMDb/IMDb with SVG fallback."""
     tmdb_info = _fetch_tmdb_details(movie_id, tmdb_api_key, timeout=timeout)
     omdb_info = _fetch_omdb_details(title, year, omdb_api_key, timeout=timeout)
 
     poster_url = tmdb_info["poster_url"] or omdb_info["poster_url"]
+    imdb_id = tmdb_info["imdb_id"] or omdb_info["imdb_id"]
+
+    if poster_url is None:
+        imdb_fallback = _fetch_imdb_suggestion_details(title, year, timeout=timeout)
+        poster_url = imdb_fallback["poster_url"]
+        imdb_id = imdb_id or imdb_fallback["imdb_id"]
+
     is_fallback = poster_url is None
     if poster_url is None:
         poster_url = build_placeholder_poster(title, year)
 
-    imdb_id = tmdb_info["imdb_id"] or omdb_info["imdb_id"]
     imdb_url = f"https://www.imdb.com/title/{imdb_id}/" if imdb_id else None
     trailer_url = tmdb_info["trailer_url"] or build_youtube_search_url(title, year)
 
@@ -236,18 +340,12 @@ def fetch_enrichments_batch(
     movies: Sequence[tuple[int, str, int | None]],
     omdb_api_key: str = "",
     tmdb_api_key: str = "",
-    max_workers: int = 5,
-    timeout: float = 5.0,
+    max_workers: int = 10,
+    timeout: float = 4.0,
 ) -> dict[int, MovieEnrichment]:
     """Fetch enrichment metadata concurrently for multiple movies."""
     if not movies:
         return {}
-
-    if not omdb_api_key and not tmdb_api_key:
-        return {
-            movie_id: fetch_movie_enrichment(movie_id, title, year)
-            for movie_id, title, year in movies
-        }
 
     results: dict[int, MovieEnrichment] = {}
     workers = max(1, min(max_workers, len(movies)))
@@ -272,6 +370,16 @@ def fetch_enrichments_batch(
                 match = next((m for m in movies if m[0] == movie_id), None)
                 title = match[1] if match else f"Movie {movie_id}"
                 year = match[2] if match else None
-                results[movie_id] = fetch_movie_enrichment(movie_id, title, year)
+                results[movie_id] = MovieEnrichment(
+                    poster_url=build_placeholder_poster(title, year),
+                    imdb_rating=None,
+                    imdb_id=None,
+                    rated=None,
+                    awards=None,
+                    trailer_url=build_youtube_search_url(title, year),
+                    tmdb_url=build_tmdb_url(movie_id),
+                    imdb_url=None,
+                    is_fallback_poster=True,
+                )
 
     return results

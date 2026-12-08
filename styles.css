@@ -311,16 +311,55 @@ div[data-testid="stFormSubmitButton"] > button[data-testid="stBaseButton-primary
 
 /* Poster and movie cards */
 .poster-frame {
+  position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
   border-radius: 10px;
   overflow: hidden;
-  background-color: var(--surface);
+  background: linear-gradient(155deg, #1b1f29 0%, #101218 100%);
   border: 1px solid var(--border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
 }
 
+.poster-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem;
+  color: var(--text);
+  z-index: 0;
+}
+
+.poster-fallback-year {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-fallback-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.poster-fallback-foot {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .poster-frame img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;

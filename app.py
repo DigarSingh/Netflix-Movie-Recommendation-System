@@ -13,7 +13,6 @@ import streamlit as st
 
 from posters import (
     MovieEnrichment,
-    build_placeholder_poster,
     fetch_enrichments_batch,
 )
 from recommender import (
@@ -69,7 +68,7 @@ def _get_catalog() -> MovieCatalog:
     return load_catalog()
 
 
-@st.cache_data(ttl=86400, show_spinner=False)
+@st.cache_data(ttl=3600, show_spinner=False)
 def _cached_enrichments(
     movie_keys: tuple[tuple[int, str, int | None], ...],
     has_omdb_key: bool,
@@ -186,17 +185,23 @@ def _watchlist_csv(movies: list[MovieRecord]) -> str:
 
 
 def _poster_html(movie: MovieRecord, enrichment: MovieEnrichment | None) -> str:
-    fallback = build_placeholder_poster(movie.title, movie.year)
-    poster_src = enrichment.poster_url if enrichment else fallback
-    safe_src = html.escape(poster_src, quote=True)
-    safe_fallback = html.escape(fallback, quote=True)
-    safe_alt = html.escape(f"{movie.display_title} poster", quote=True)
-    return (
-        "<div class='poster-frame'>"
-        f"<img src='{safe_src}' alt='{safe_alt}' "
-        f"onerror=\"this.onerror=null;this.src='{safe_fallback}';\"/>"
+    year_txt = str(movie.year) if movie.year is not None else "Film"
+    safe_title = html.escape(movie.title)
+    fallback_layer = (
+        "<div class='poster-fallback'>"
+        f"<div class='poster-fallback-year'>{html.escape(year_txt)}</div>"
+        f"<div class='poster-fallback-title'>{safe_title}</div>"
+        "<div class='poster-fallback-foot'>TMDB</div>"
         "</div>"
     )
+    img_layer = ""
+    if enrichment is not None and not enrichment.is_fallback_poster and enrichment.poster_url:
+        safe_src = html.escape(enrichment.poster_url, quote=True)
+        safe_alt = html.escape(f"{movie.display_title} poster", quote=True)
+        img_layer = (
+            f"<img src='{safe_src}' alt='{safe_alt}' loading='lazy' referrerpolicy='no-referrer'/>"
+        )
+    return f"<div class='poster-frame'>{fallback_layer}{img_layer}</div>"
 
 
 def _render_spotlight(
