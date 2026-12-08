@@ -267,26 +267,26 @@ def _render_spotlight(
                 )
             links_html = f"<div class='link-row'>{''.join(link_items)}</div>"
 
-        st.markdown(
-            f"""
-            <div class='spotlight-panel'>
-                <div class='spotlight-title'>{html.escape(movie.title)}</div>
-                {tagline_html}
-                <div class='spotlight-meta'>
-                    {" · ".join(meta_items)}
-                    {genre_chips}
-                </div>
-                <div class='spotlight-overview'>{overview_text}</div>
-                <div class='spotlight-credits'>
-                    <strong>Director:</strong> {directors_text}<br/>
-                    <strong>Cast:</strong> {cast_text}
-                    {awards_html}
-                </div>
-                {links_html}
-            </div>
-            """,
-            unsafe_allow_html=True,
+        spotlight_html = "".join(
+            [
+                "<div class='spotlight-panel'>",
+                f"<div class='spotlight-title'>{html.escape(movie.title)}</div>",
+                tagline_html,
+                "<div class='spotlight-meta'>",
+                " · ".join(meta_items),
+                genre_chips,
+                "</div>",
+                f"<div class='spotlight-overview'>{overview_text}</div>",
+                "<div class='spotlight-credits'>",
+                f"<strong>Director:</strong> {directors_text}<br/>",
+                f"<strong>Cast:</strong> {cast_text}",
+                awards_html,
+                "</div>",
+                links_html,
+                "</div>",
+            ]
         )
+        st.markdown(spotlight_html, unsafe_allow_html=True)
 
         btn_col1, btn_col2, _ = st.columns([1.4, 1.2, 2.6], gap="small")
         with btn_col1:
@@ -339,17 +339,17 @@ def _render_movie_card(
 
     safe_display = html.escape(movie.display_title, quote=True)
     safe_title = html.escape(movie.title)
-    st.markdown(
-        f"""
-        <div class='movie-card-body'>
-            <div class='movie-card-title' title='{safe_display}'>{safe_title}</div>
-            <div class='movie-card-sub'>{html.escape(year_part + genres_line)}</div>
-            <div class='movie-card-metrics'>{" · ".join(metric_parts) or "&nbsp;"}</div>
-            <div class='movie-card-reason' title='{reason_line}'>{reason_line}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    card_html = "".join(
+        [
+            "<div class='movie-card-body'>",
+            f"<div class='movie-card-title' title='{safe_display}'>{safe_title}</div>",
+            f"<div class='movie-card-sub'>{html.escape(year_part + genres_line)}</div>",
+            f"<div class='movie-card-metrics'>{' · '.join(metric_parts) or '&nbsp;'}</div>",
+            f"<div class='movie-card-reason' title='{reason_line}'>{reason_line}</div>",
+            "</div>",
+        ]
     )
+    st.markdown(card_html, unsafe_allow_html=True)
 
     c1, c2 = st.columns([2.15, 1.35], gap="small")
     with c1:
@@ -461,15 +461,11 @@ def main() -> None:
 
     # Header
     st.markdown(
-        """
-        <div class="hero">
-            <h1>Netflix Movie Recommender</h1>
-            <p>
-                Search 4,803 films by title, explore similar picks,
-                and filter by genre, year, or rating.
-            </p>
-        </div>
-        """,
+        "<div class='hero'>"
+        "<h1>Netflix Movie Recommender</h1>"
+        "<p>Search 4,803 films by title, explore similar picks, "
+        "and filter by genre, year, or rating.</p>"
+        "</div>",
         unsafe_allow_html=True,
     )
 
@@ -584,12 +580,10 @@ def main() -> None:
 
         sim_title = html.escape(active_movie.title)
         st.markdown(
-            f"""
-            <div class='section-header'>
-                <div class='section-title'>Similar to {sim_title}</div>
-                <div class='section-count'>{len(recs)} results</div>
-            </div>
-            """,
+            f"<div class='section-header'>"
+            f"<div class='section-title'>Similar to {sim_title}</div>"
+            f"<div class='section-count'>{len(recs)} results</div>"
+            f"</div>",
             unsafe_allow_html=True,
         )
 
@@ -650,12 +644,10 @@ def main() -> None:
         )
         with hdr_col:
             st.markdown(
-                f"""
-                <div class='section-header section-header-plain'>
-                    <div class='section-title'>Discover Movies · {html.escape(sort_choice)}</div>
-                    <div class='section-count'>{len(browse_list)} titles</div>
-                </div>
-                """,
+                f"<div class='section-header section-header-plain'>"
+                f"<div class='section-title'>Discover Movies · {html.escape(sort_choice)}</div>"
+                f"<div class='section-count'>{len(browse_list)} titles</div>"
+                f"</div>",
                 unsafe_allow_html=True,
             )
         st.markdown(
@@ -689,11 +681,9 @@ def main() -> None:
                         )
 
     st.markdown(
-        """
-        <div class="footer-bar">
-            Made by Digar · Netflix Movie Recommender · TMDB 5000 Catalog
-        </div>
-        """,
+        "<div class='footer-bar'>"
+        "Made by Digar · Netflix Movie Recommender · TMDB 5000 Catalog"
+        "</div>",
         unsafe_allow_html=True,
     )
 
