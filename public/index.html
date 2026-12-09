@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Netflix Movie Recommender</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Filters and watchlist">
+        <div class="sidebar-mobile-head">
+          <span>Controls &amp; Watchlist</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="close-sidebar-btn">
+            Done
+          </button>
+        </div>
+
+        <section class="sidebar-section">
+          <h2>Tuning</h2>
+          <div class="control-group">
+            <div class="control-label">
+              <label for="top-n-input">Number of picks</label>
+              <span class="control-val" id="top-n-val">5</span>
+            </div>
+            <input
+              id="top-n-input"
+              type="range"
+              min="5"
+              max="15"
+              step="5"
+              value="5"
+            />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <label for="quality-input">Quality boost</label>
+              <span class="control-val" id="quality-val">0.15</span>
+            </div>
+            <input
+              id="quality-input"
+              type="range"
+              min="0"
+              max="0.35"
+              step="0.05"
+              value="0.15"
+            />
+            <p class="control-help">
+              0.00 uses pure content similarity; higher values favor acclaimed films.
+            </p>
+          </div>
+        </section>
+
+        <hr class="sidebar-divider" />
+
+        <section class="sidebar-section">
+          <div class="section-inline-head">
+            <h2>Filters</h2>
+            <button type="button" class="link-btn hidden" id="reset-filters-btn">
+              Reset
+            </button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Genres</span>
+              <span class="control-val" id="genres-count">All</span>
+            </div>
+            <div class="genre-picker" id="genre-picker"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Release years</span>
+            </div>
+            <div class="year-inputs">
+              <label class="sr-only" for="year-min-input">From year</label>
+              <input id="year-min-input" type="number" min="1900" max="2025" value="1916" />
+              <span class="year-sep">to</span>
+              <label class="sr-only" for="year-max-input">To year</label>
+              <input id="year-max-input" type="number" min="1900" max="2025" value="2017" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <label for="min-rating-input">Minimum TMDB rating</label>
+              <span class="control-val" id="min-rating-val">0.0</span>
+            </div>
+            <input
+              id="min-rating-input"
+              type="range"
+              min="0"
+              max="9"
+              step="0.5"
+              value="0"
+            />
+          </div>
+        </section>
+
+        <hr class="sidebar-divider" />
+
+        <section class="sidebar-section">
+          <h2>Watchlist (<span id="watchlist-count">0</span>)</h2>
+          <div id="watchlist-container" class="watchlist-list"></div>
+          <div id="watchlist-actions" class="watchlist-actions hidden">
+            <button type="button" class="btn btn-secondary btn-full" id="export-watchlist-btn">
+              Export CSV
+            </button>
+            <button type="button" class="btn btn-secondary btn-full" id="clear-watchlist-btn">
+              Clear watchlist
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <div class="sidebar-backdrop hidden" id="sidebar-backdrop"></div>
+
+      <main class="main-content">
+        <div class="mobile-topbar">
+          <button type="button" class="btn btn-secondary btn-sm" id="open-sidebar-btn">
+            Filters &amp; Watchlist
+          </button>
+        </div>
+
+        <header class="hero">
+          <h1>Netflix Movie Recommender</h1>
+          <p>
+            Search 4,803 films by title, explore similar picks, and filter by genre, year, or rating.
+          </p>
+        </header>
+
+        <section class="search-section" aria-label="Movie search">
+          <form class="search-form" id="search-form">
+            <label class="sr-only" for="search-input">Search movie title</label>
+            <input
+              id="search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Search a movie title (e.g., Inception, Batman, Toy Story)..."
+            />
+            <button type="submit" class="btn btn-primary" id="search-submit-btn">Search</button>
+            <button type="button" class="btn btn-secondary" id="surprise-btn">Surprise me</button>
+          </form>
+
+          <div id="status-banner" class="status-banner hidden" role="status"></div>
+          <div id="alternatives-row" class="alternatives-row hidden"></div>
+          <div id="quick-picks-row" class="quick-picks-row"></div>
+        </section>
+
+        <section id="spotlight-section" class="spotlight-section hidden" aria-live="polite"></section>
+
+        <section class="catalog-section">
+          <div class="section-header" id="section-header">
+            <div class="section-title-group">
+              <h2 class="section-title" id="section-title">Discover Movies · Popular</h2>
+              <span class="section-count" id="section-count"></span>
+            </div>
+            <div class="segmented" id="sort-segmented" role="tablist" aria-label="Sort movies">
+              <button type="button" class="seg-btn active" data-sort="popularity">Popular</button>
+              <button type="button" class="seg-btn" data-sort="rating">Top Rated</button>
+              <button type="button" class="seg-btn" data-sort="year">Newest</button>
+            </div>
+          </div>
+
+          <div id="empty-state" class="status-banner hidden"></div>
+          <div id="movie-grid" class="movie-grid"></div>
+        </section>
+
+        <footer class="footer-bar">
+          Made by Digar · Netflix Movie Recommender · TMDB 5000 Catalog
+        </footer>
+      </main>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app.py": {
+      "excludeFiles": "{*.xls,*.ipynb,build_model.py,public/**,tests/**,.venv/**,graphify-out/**,.streamlit/**}"
+    }
+  }
+}

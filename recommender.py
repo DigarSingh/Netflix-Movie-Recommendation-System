@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-import pandas as pd
 
 DEFAULT_ARTIFACTS_DIR = Path("artifacts")
 DEFAULT_CATALOG_FILE = "movies_catalog.json.gz"
@@ -340,6 +339,8 @@ def _load_legacy_catalog(
     legacy_sim_path: Path,
 ) -> MovieCatalog:
     """Load legacy movies_dict.pkl + similarity.pkl when compact artifacts are unavailable."""
+    import pandas as pd
+
     with legacy_movies_path.open("rb") as fh:
         raw_dict = pickle.load(fh)
     df = pd.DataFrame(raw_dict)
